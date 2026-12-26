@@ -186,3 +186,6 @@ Object.assign(translations.ar, {
   "store.noOrders": "لا توجد طلبات محفوظة على هذا الجهاز.",
   "store.waShareText": "تتبّعي طلبي من Once Gown:"
 });
+
+translations.en["store.showMore"] = "Show more gowns";
+translations.ar["store.showMore"] = "عرض المزيد من الفساتين";

@@ -14,6 +14,12 @@ document.addEventListener('DOMContentLoaded', () => {
     ['البحر الأحمر', 'Red Sea'], ['مطروح', 'Matrouh'], ['الوادي الجديد', 'New Valley']
   ];
 
+  const PAGE_SIZE = 10;
+  let pageLimit = PAGE_SIZE;
+  let hasMore = false;
+  let storeUnsub = null;
+  let orderByCreated = true;
+  const extraPhotosCache = {};
   let dresses = [];
   let loaded = false;
   let cart = loadCart();
@@ -64,15 +70,26 @@ document.addEventListener('DOMContentLoaded', () => {
       elGrid.innerHTML = `<div class="store-state">⚠️ Database connection unavailable.</div>`;
       return;
     }
-    db.collection('dresses').where('status', '==', 'approved').onSnapshot(snap => {
+    if (storeUnsub) storeUnsub();
+    let q = db.collection('dresses').where('status', '==', 'approved');
+    // Newest first needs a composite index; fall back to unordered if it is not created yet
+    if (orderByCreated) q = q.orderBy('createdAt', 'desc');
+    storeUnsub = q.limit(pageLimit).onSnapshot(snap => {
       dresses = [];
       snap.forEach(doc => dresses.push({ id: doc.id, ...doc.data() }));
-      dresses.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      if (!orderByCreated) dresses.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      hasMore = snap.size >= pageLimit;
       loaded = true;
       fillFilterOptions();
       renderGrid();
       if (elCartOverlay.classList.contains('active')) renderCart();
     }, err => {
+      if (orderByCreated && err.code === 'failed-precondition') {
+        console.warn('Create the suggested Firestore index for newest-first ordering:', err.message);
+        orderByCreated = false;
+        startListener();
+        return;
+      }
       console.error('Store listener error:', err);
       elGrid.innerHTML = `<div class="store-state">⚠️ ${esc(err.message)}</div>`;
     });
@@ -112,7 +129,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!loaded) return;
     const list = filtered();
     if (!list.length) {
-      elGrid.innerHTML = `<div class="store-state">${esc(t('store.empty'))}</div>`;
+      elGrid.innerHTML = `<div class="store-state">${esc(t('store.empty'))}</div>` + (hasMore ? `
+        <div class="store-more"><button type="button" class="store-btn store-btn-ghost" id="btnShowMore">${esc(t('store.showMore'))}</button></div>` : '');
+      const m = $('btnShowMore');
+      if (m) m.addEventListener('click', () => { m.disabled = true; pageLimit += PAGE_SIZE; startListener(); });
       return;
     }
     elGrid.innerHTML = list.map(d => {
@@ -130,7 +150,14 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
         </article>`;
-    }).join('');
+    }).join('') + (hasMore ? `
+      <div class="store-more"><button type="button" class="store-btn store-btn-ghost" id="btnShowMore">${esc(t('store.showMore'))}</button></div>` : '');
+    const more = $('btnShowMore');
+    if (more) more.addEventListener('click', () => {
+      more.disabled = true;
+      pageLimit += PAGE_SIZE;
+      startListener();
+    });
   }
 
   [elSearch, elMode, elSize, elColor].forEach(el => el.addEventListener('input', renderGrid));
@@ -143,7 +170,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function openProduct(id) {
     const d = dresses.find(x => x.id === id);
     if (!d) return;
-    const images = d.images || [];
+    const images = (d.images || []).slice();
+    const total = Math.max(Number(d.imageCount) || 0, images.length);
     const options = [];
     if (canRent(d)) options.push({ mode: 'rent', label: t('store.optRent'), price: d.rentPrice, extra: d.rentDuration ? `${t('store.for')} ${d.rentDuration}` : '' });
     if (canBuy(d)) options.push({ mode: 'buy', label: t('store.optBuy'), price: d.sellPrice, extra: '' });
@@ -152,7 +180,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const inCart = m => cart.some(c => c.dressId === d.id && c.mode === m);
 
     elProductContent.innerHTML = `
-      ${images.length ? `<div class="store-gallery">${images.map(src => `<img src="${esc(src)}" alt="" />`).join('')}</div>` : ''}
+      ${images.length ? `
+        <div class="store-slider">
+          <img id="sliderImg" src="${esc(images[0])}" alt="" />
+          ${total > 1 ? `<button type="button" class="slider-nav slider-prev" aria-label="Previous">‹</button>
+          <button type="button" class="slider-nav slider-next" aria-label="Next">›</button>` : ''}
+          ${total > 1 ? `<div class="slider-count" id="sliderCount">1 / ${total}</div>` : ''}
+        </div>` : ''}
       <h2 class="store-h2 brand-title">${esc(dressTitle(d))}</h2>
       <div class="store-specs">
         ${spec('store.category', d.dressCategory)}
@@ -175,6 +209,41 @@ document.addEventListener('DOMContentLoaded', () => {
       ${Number(d.deposit) > 0 && canRent(d) ? `<div class="store-card-meta" style="margin-bottom:12px;">${esc(t('store.deposit'))} (${esc(t('store.optRent'))}): ${money(d.deposit)}</div>` : ''}
       <button type="button" class="store-btn" id="btnAddToCart">${esc(t('store.addToCart'))}</button>
     `;
+
+    // Slider: only the cover is loaded up front; the rest are fetched the first time someone flips
+    let gallery = extraPhotosCache[d.id] ? [images[0], ...extraPhotosCache[d.id]] : images;
+    let current = 0;
+    let fetching = false;
+    const elSliderImg = $('sliderImg');
+    const elSliderCount = $('sliderCount');
+    const showSlide = () => {
+      if (elSliderImg) elSliderImg.src = gallery[current];
+      if (elSliderCount) elSliderCount.textContent = `${current + 1} / ${total}`;
+    };
+    const stepSlide = async delta => {
+      if (fetching) return;
+      if (gallery.length < total) {
+        fetching = true;
+        if (elSliderCount) elSliderCount.textContent = '…';
+        try {
+          const extras = await loadExtraPhotos(d.id);
+          extraPhotosCache[d.id] = extras;
+          gallery = [images[0], ...extras];
+        } catch (err) {
+          console.error('Photo load error:', err);
+          fetching = false;
+          showSlide();
+          return;
+        }
+        fetching = false;
+      }
+      current = (current + delta + gallery.length) % gallery.length;
+      showSlide();
+    };
+    const prevBtn = elProductContent.querySelector('.slider-prev');
+    const nextBtn = elProductContent.querySelector('.slider-next');
+    if (prevBtn) prevBtn.addEventListener('click', () => stepSlide(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => stepSlide(1));
 
     const btn = $('btnAddToCart');
     const refreshBtn = () => {

@@ -77,10 +77,19 @@ async function saveDressToFirestore(payload) {
       delete publicPayload[k];
     });
 
+    // Only the cover photo stays on the dress document, so lists load fast.
+    // The other photos live in dresses/{id}/photos and are fetched when someone flips to them.
+    const allImages = Array.isArray(publicPayload.images) ? publicPayload.images : [];
+    publicPayload.images = allImages.slice(0, 1);
+    publicPayload.imageCount = allImages.length;
+
     const dressRef = db.collection('dresses').doc();
     const batch = db.batch();
     batch.set(dressRef, publicPayload);
     batch.set(db.collection('dresses_private').doc(dressRef.id), privatePayload);
+    allImages.slice(1).forEach((data, i) => {
+      batch.set(dressRef.collection('photos').doc(String(i + 1).padStart(3, '0')), { order: i + 1, data });
+    });
     await batch.commit();
     console.log('🎉 SUCCESS! Document saved in Firestore with ID:', dressRef.id);
     return dressRef.id;
@@ -89,4 +98,15 @@ async function saveDressToFirestore(payload) {
     // Throw error so app UI can inform user
     throw new Error('فشل الحفظ في قاعدة البيانات Firebase: ' + (error.message || 'يرجى التأكد من قواعد Firestore Rules'));
   }
+}
+
+
+/**
+ * Load the extra (non-cover) photos of a dress, in order.
+ * @param {string} dressId
+ * @returns {Promise<string[]>}
+ */
+async function loadExtraPhotos(dressId) {
+  const snap = await db.collection('dresses').doc(dressId).collection('photos').orderBy('order').get();
+  return snap.docs.map(d => d.data().data);
 }

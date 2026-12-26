@@ -121,3 +121,19 @@
   display: flex; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--border-hairline-dark);
   border-radius: 12px; margin-bottom: 8px; cursor: pointer; background: #fff; width: 100%; font: inherit;
 }
+
+/* photo slider + show more */
+.store-slider { position: relative; margin-bottom: 16px; background: var(--rose-light); border-radius: 14px; overflow: hidden; }
+.store-slider img { width: 100%; max-height: 420px; object-fit: contain; display: block; }
+.slider-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: none;
+  border-radius: 50%; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer;
+}
+.slider-prev { left: 8px; }
+.slider-next { right: 8px; }
+.slider-count {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.78rem; padding: 2px 10px; border-radius: 999px;
+}
+.store-more { grid-column: 1 / -1; text-align: center; padding: 10px 0; }
+.store-more .store-btn { width: auto; padding: 12px 32px; }
