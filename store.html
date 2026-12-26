@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Once Gown | Boutique</title>
+  <meta name="description" content="Rent or buy reviewed luxury gowns. Cash on delivery." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="store.css" />
+</head>
+<body>
+
+  <header class="luxury-header" role="banner">
+    <div class="brand-identity">
+      <div class="brand-logo-frame">
+        <img src="assets/logo.jpg" alt="Once Gown Logo" class="brand-logo-img" />
+      </div>
+      <div class="brand-name-group">
+        <span class="brand-name brand-title" data-i18n="header.title">Once Gown</span>
+        <span class="brand-subtitle" data-i18n="store.title">Once Gown Boutique</span>
+      </div>
+    </div>
+
+    <div class="header-right-group" style="display:flex;align-items:center;gap:12px;">
+      <button type="button" class="lang-switch-btn" id="langSwitchBtn" aria-label="Switch Language">
+        <span class="lang-option active-lang" data-lang="en">EN</span>
+        <span class="lang-sep">|</span>
+        <span class="lang-option" data-lang="ar">العربية</span>
+      </button>
+      <a href="index.html" class="role-switch-btn store-link-btn" data-i18n="store.listGown">List your gown</a>
+      <button type="button" class="role-switch-btn store-link-btn hidden" id="btnMyOrders" data-i18n="store.myOrders">My orders</button>
+      <button type="button" class="role-switch-btn store-cart-btn" id="btnOpenCart">
+        🛍️ <span data-i18n="store.cart">Cart</span> <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="store-main">
+
+    <section class="store-hero">
+      <h1 class="brand-title" data-i18n="store.heroTitle">Find your perfect gown</h1>
+      <p data-i18n="store.heroSub">Hand-picked, reviewed gowns for rent or sale. Pay cash on delivery.</p>
+    </section>
+
+    <section class="store-filters">
+      <input type="text" id="storeSearch" class="store-input" data-i18n-placeholder="store.search" placeholder="Search brand, color, category..." />
+      <select id="storeMode" class="store-input">
+        <option value="all" data-i18n="store.allTypes">Rent &amp; Sale</option>
+        <option value="rent" data-i18n="store.rentOnly">Rent</option>
+        <option value="buy" data-i18n="store.sellOnly">Buy</option>
+      </select>
+      <select id="storeSize" class="store-input"></select>
+      <select id="storeColor" class="store-input"></select>
+    </section>
+
+    <section class="store-grid" id="storeGrid">
+      <div class="store-state" data-i18n="store.loading">Loading gowns...</div>
+    </section>
+  </main>
+
+  <!-- Product modal -->
+  <div class="store-overlay" id="productOverlay">
+    <div class="store-panel">
+      <button type="button" class="store-close" id="btnCloseProduct" aria-label="Close">✕</button>
+      <div id="productContent"></div>
+    </div>
+  </div>
+
+  <!-- Cart + checkout drawer -->
+  <div class="store-overlay" id="cartOverlay">
+    <div class="store-panel">
+      <button type="button" class="store-close" id="btnCloseCart" aria-label="Close">✕</button>
+      <div id="cartContent"></div>
+    </div>
+  </div>
+
+  <!-- Order tracking -->
+  <div class="store-overlay" id="trackOverlay">
+    <div class="store-panel">
+      <button type="button" class="store-close" id="btnCloseTrack" aria-label="Close">✕</button>
+      <div id="trackContent"></div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="store-i18n.js"></script>
+  <script src="store.js"></script>
+</body>
+</html>

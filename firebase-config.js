@@ -28,6 +28,11 @@ function initFirebaseBackend() {
         firebaseApp = firebase.app();
       }
       db = firebase.firestore();
+      // Local cache: repeat visits show the catalogue instantly, then sync only changes
+      try {
+        db.settings({ cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
+        db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('Firestore cache disabled:', err.code));
+      } catch (e) { console.warn('Firestore cache setup skipped:', e.message); }
       if (firebase.analytics) {
         analytics = firebase.analytics();
       }
@@ -63,9 +68,22 @@ async function saveDressToFirestore(payload) {
 
   try {
     console.log('🚀 Sending dress submission payload to Firestore collection "dresses"...');
-    const docRef = await db.collection('dresses').add(payload);
-    console.log('🎉 SUCCESS! Document saved in Firestore with ID:', docRef.id);
-    return docRef.id;
+    // Owner contact details go to a separate admin-only collection
+    const PRIVATE_FIELDS = ['ownerName', 'phone', 'secondPhone', 'address'];
+    const publicPayload = { ...payload };
+    const privatePayload = {};
+    PRIVATE_FIELDS.forEach(k => {
+      privatePayload[k] = payload[k] || '';
+      delete publicPayload[k];
+    });
+
+    const dressRef = db.collection('dresses').doc();
+    const batch = db.batch();
+    batch.set(dressRef, publicPayload);
+    batch.set(db.collection('dresses_private').doc(dressRef.id), privatePayload);
+    await batch.commit();
+    console.log('🎉 SUCCESS! Document saved in Firestore with ID:', dressRef.id);
+    return dressRef.id;
   } catch (error) {
     console.error('❌ Error writing document to Firestore:', error);
     // Throw error so app UI can inform user

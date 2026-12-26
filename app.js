@@ -101,14 +101,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (elBtnSelectBuyer) {
-      elBtnSelectBuyer.addEventListener('click', () => setRole('buyer', true));
+      elBtnSelectBuyer.addEventListener('click', () => { window.location.href = 'store.html'; });
     }
 
     const btnBuyerAction = document.querySelector('.btn-buyer-action');
     if (btnBuyerAction) {
       btnBuyerAction.addEventListener('click', (e) => {
         e.stopPropagation();
-        setRole('buyer', true);
+        window.location.href = 'store.html';
       });
     }
 
