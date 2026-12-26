@@ -824,7 +824,6 @@ document.addEventListener('DOMContentLoaded', () => {
       statusDescText = i18n.t('track.rejectedDesc');
     }
 
-    const coverImage = (dress.images && dress.images.length > 0) ? dress.images[0] : 'assets/logo.jpg';
     const trackingUrl = window.location.origin + window.location.pathname + '?track=' + dressId;
 
     const listings = getLocalListings();
@@ -875,7 +874,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- Gown Preview Card -->
         <div style="display: flex; gap: 14px; background: var(--surface-input); border: 1px solid var(--border-color); padding: 14px; border-radius: 14px; align-items: center;">
-          <img src="${coverImage}" style="width: 70px; height: 90px; border-radius: 10px; object-fit: cover;" alt="صورة الفستان" />
+          <img id="trackingCover" style="width: 70px; height: 90px; border-radius: 10px; object-fit: cover;" alt="صورة الفستان" />
           <div style="font-size: 0.88rem;">
             <div style="font-weight: 700; color: var(--rose-deep); margin-bottom: 4px;">${dress.brand ? dress.brand : (isAr ? 'فستان فاخر' : 'Luxury Gown')} ${dress.color ? `• ${dress.color}` : ''}</div>
             <div style="color: var(--text-secondary); margin-bottom: 2px;">${isAr ? 'المقاس:' : 'Size:'} ${dress.size || '-'}</div>
@@ -898,6 +897,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       </div>
     `;
+    showGownPhoto(document.getElementById('trackingCover'), { ...dress, id: dressId }, 'thumb');
 
     const btnModalCopy = document.getElementById('btnModalCopyLink');
     if (btnModalCopy) {

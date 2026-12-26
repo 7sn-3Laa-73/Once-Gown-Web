@@ -137,3 +137,5 @@
 }
 .store-more { grid-column: 1 / -1; text-align: center; padding: 10px 0; }
 .store-more .store-btn { width: auto; padding: 12px 32px; }
+/* photo browsing always runs left to right, whatever the page language */
+.store-slider { direction: ltr; }

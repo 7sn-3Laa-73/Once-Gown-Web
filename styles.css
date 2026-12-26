@@ -2010,3 +2010,8 @@ html[dir="ltr"] .role-card {
 .poll-stat { font-weight: 600; font-size: .9rem; color: var(--rose-deep); white-space: nowrap; }
 .poll-option.selected { border-color: var(--rose-deep); font-weight: 600; }
 .poll-thanks { text-align: center; margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(197, 155, 39, 0.15); color: var(--rose-deep); font-weight: 600; }
+
+/* placeholder while a gown photo loads */
+.photo-loading { background: linear-gradient(100deg, #f7e9eb 35%, #fdf6f7 50%, #f7e9eb 65%) 0 0 / 200% 100%; animation: photoShimmer 1.3s linear infinite; }
+@keyframes photoShimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .photo-loading { animation: none; } }
